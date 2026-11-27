@@ -2,6 +2,7 @@
   "name": "browser-extension-template",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
   "description": "A reusable Chrome Manifest V3 extension template.",
   "type": "commonjs",
   "engines": {
