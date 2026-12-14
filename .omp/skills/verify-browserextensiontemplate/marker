@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+mkdir verify-proof
+sandbox=$(mktemp -d "$PWD/.verify.XXXXXX")
+trap 'rm -r -- "$sandbox"' EXIT
+npm install --prefix "$sandbox" --ignore-scripts --no-fund --no-audit playwright-core@1.66.0
+export CHROMIUM_PATH
+CHROMIUM_PATH=$(command -v chromium)
+node --input-type=commonjs - "$sandbox" <<'NODE'
+const { chromium } = require(process.argv[2] + '/node_modules/playwright-core');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+(async () => {
+  const context = await chromium.launchPersistentContext('', {
+    executablePath: process.env.CHROMIUM_PATH, headless: true, chromiumSandbox: true,
+    args: ['--load-extension=' + process.cwd(), '--disable-extensions-except=' + process.cwd()],
+  });
+  try {
+    const page = context.pages()[0];
+    page.setDefaultTimeout(10000);
+    const proof = async id => {
+      console.log(id, page.url());
+      fs.writeFileSync('verify-proof/' + id + '.aria', await page.locator('body').ariaSnapshot());
+      await page.screenshot({ path: 'verify-proof/' + id + '.png' });
+    };
+    const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker', { timeout: 10000 });
+    const id = new URL(worker.url()).hostname;
+    await context.route('**/*', route => route.fulfill({ contentType: 'text/html', body: '<title>Marker check</title><h1>Sample page</h1>' }));
+    await page.goto('http://127.0.0.1/');
+    const browser = await context.browser().newBrowserCDPSession();
+    const { targetInfos } = await browser.send('Target.getTargets', { filter: [{ type: 'tab' }] });
+    const tabs = targetInfos.filter(tab => tab.url === page.url());
+    assert.equal(tabs.length, 1, 'Expected one local fixture tab');
+    const click = () => browser.send('Extensions.triggerAction', { id, targetId: tabs[0].targetId });
+    const marker = page.getByText('Browser Extension Template is running', { exact: true });
+    assert.equal(await marker.count(), 0);
+    await click();
+    await marker.waitFor();
+    await proof('visible');
+    await click();
+    await marker.waitFor({ state: 'detached' });
+    await page.getByRole('heading', { name:'Sample page' }).waitFor();
+    await proof('removed');
+    console.log('Verified marker toggle');
+  } finally { await context.close(); }
+})();
+NODE

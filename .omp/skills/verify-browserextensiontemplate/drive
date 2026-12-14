@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -eu
+mkdir -p /srv/agent-ssd1/scratch/BrowserExtensionTemplate
+d=$(mktemp -d -p /srv/agent-ssd1/scratch/BrowserExtensionTemplate)
+trap 'rm -r -- "$d"' EXIT
+mkdir "$d/scripts"
+cp scripts/build-extension-zip.js "$d/scripts/"
+cp -R icons src "$d/"
+jq '.name="sample-marker" | .version="1.2.3"' package.json >"$d/package.json"
+jq '.name="Sample Marker" | .version="1.2.3"' manifest.json >"$d/manifest.json"
+cd "$d"
+set -x
+npm run build:zip
+archive=dist/sample-marker-1.2.3.zip
+unzip -t "$archive"
+unzip -q "$archive" -d unpacked
+jq -e '.name == "Sample Marker" and .version == "1.2.3"' unpacked/manifest.json
+cmp src/sw.js unpacked/src/sw.js
+diff -r icons unpacked/icons
+printf 'const sample = 1;\n' >>src/sw.js
+npm run build:zip
+unzip -p "$archive" src/sw.js | cmp src/sw.js -
+echo 'Rebuilt marker matches source'
