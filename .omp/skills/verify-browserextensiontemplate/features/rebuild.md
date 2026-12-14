@@ -19,4 +19,4 @@ Preconditions: Keep the first ZIP in place.
 
 ## Gotchas
 
-Headless packaging cannot click the toolbar action. Marker visibility needs a real extension action on a regular page.
+The ZIP comparison checks bytes. Use `skill://verify-browserextensiontemplate/features/marker.md` to check the running extension.

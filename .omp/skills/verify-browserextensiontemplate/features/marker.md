@@ -13,11 +13,11 @@ Load the unpacked template and open a regular web page. Choose **Toggle the temp
 
 ## Driving it with Chromium
 
-Preconditions: Use an isolated test browser with toolbar access, the original unpacked extension and a local test page. Keep the user's profile closed to automation.
+Preconditions: Run Launch. The helper loads the original unpacked extension into a fresh profile and serves a synthetic page at `http://127.0.0.1/`.
 
 - **Show.** Click **Toggle the template marker**. Require an aside named by the text `Browser Extension Template is running` and save a page screenshot.
 - **Remove.** Repeat the action on the same tab. Require the original page heading and zero matches for `#browser-extension-template-marker`. Save a second screenshot beside the first under `$proof`.
 
 ## Gotchas
 
-Headless Chromium returned `Method not allowed` for `Extensions.triggerAction` on the local tab. Report this route as blocked without toolbar access. Packaging does not establish either action.
+Send `Extensions.triggerAction` from the browser session with the `tab` target ID. A page session returns `Method not allowed`. A page target ID is not a tab ID.
