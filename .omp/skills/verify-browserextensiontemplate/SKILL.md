@@ -1,6 +1,6 @@
 ---
 name: verify-browserextensiontemplate
-description: Verify BrowserExtensionTemplate developer packaging after customizing the manifest, naming the ZIP or changing the worker.
+description: Verify BrowserExtensionTemplate packaging and check the marker toggle in an isolated browser with toolbar access.
 ---
 
 # BrowserExtensionTemplate verification
@@ -26,7 +26,7 @@ The helper copies runtime files and the real ZIP builder to scratch. It gives th
 
 ## Evidence
 
-Require exit zero, the manifest predicate `true`, successful archive checks and `Rebuilt marker matches source`. This verifies release packaging only.
+Require exit zero, the manifest predicate `true`, successful archive checks and `Rebuilt marker matches source`. This verifies release packaging only. For runtime changes, use `skill://verify-browserextensiontemplate/features/marker.md` and report toolbar access separately.
 
 ## Cleanup
 
