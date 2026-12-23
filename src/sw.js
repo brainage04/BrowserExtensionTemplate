@@ -1,14 +1,18 @@
 function toggleTemplateMarker() {
   const markerId = "browser-extension-template-marker";
-  const existingMarker = document.getElementById(markerId);
 
-  if (existingMarker) {
-    existingMarker.remove();
+  // Only ever remove a marker this function created. A page element that
+  // happens to use the same id is page content, not ours to delete.
+  const existingMarkers = document.querySelectorAll("[data-browser-extension-template-marker]");
+
+  if (existingMarkers.length > 0) {
+    existingMarkers.forEach((existingMarker) => existingMarker.remove());
     return;
   }
 
   const marker = document.createElement("aside");
   marker.id = markerId;
+  marker.dataset.browserExtensionTemplateMarker = "true";
   marker.textContent = "Browser Extension Template is running";
   Object.assign(marker.style, {
     background: "#2563eb",

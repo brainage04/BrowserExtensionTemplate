@@ -28,5 +28,15 @@ module.exports = [
         ...globals.node
       }
     }
+  },
+  {
+    files: ["test/**/*.js"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "commonjs",
+      globals: {
+        ...globals.node
+      }
+    }
   }
 ];
