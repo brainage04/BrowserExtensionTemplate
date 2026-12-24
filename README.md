@@ -18,6 +18,7 @@ The development tooling requires Node.js `^20.19.0`, `^22.13.0`, or `>=24`.
 6. Customize the editable pages in `store-assets/` and the output list in `scripts/render-store-assets.js`.
 7. Replace this README and review `PRIVACY.md` against the extension's actual behavior.
 8. Run `npm install`, then `npm run check`.
+9. On GitHub, turn on Dependabot security updates and auto-merge, add a ruleset on `main` that requires the `validate` check, and add an Actions policy that allows `pull_request_target` for `dependabot-auto-merge.yml`. Minor and patch security updates that only change the lockfile then merge on their own.
 
 The package and manifest versions should remain identical because the ZIP builder uses the package version in its output filename while Chrome uses the manifest version for the extension release.
 
@@ -86,5 +87,6 @@ This writes `dist/browser-extension-template-0.1.0.zip` containing only `manifes
 - `scripts/reload-extension.js`: Chrome DevTools Protocol helper for reloading the unpacked extension.
 - `scripts/render-store-assets.js`: Local Chrome renderer for Web Store listing images.
 - `store-assets/`: Editable Web Store listing pages and generated images.
+- `.github/workflows/`: Checks for every PR and auto-merge for lockfile-only security updates.
 - `eslint.config.js`: ESLint flat configuration for browser and Node.js files.
 - `.prettierrc.json`: Shared formatting policy.
