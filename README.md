@@ -48,12 +48,13 @@ Run all static checks with:
 npm run check
 ```
 
-Run or fix each tool independently with:
+Run the tests with `npm test`, or run or fix each tool independently with:
 
 ```sh
 npm run lint
 npm run format:check
 npm run format
+npm test
 ```
 
 ESLint treats `src/` as browser/extension code and `scripts/` as Node.js tooling. Prettier covers supported JavaScript, JSON, HTML, CSS, and Markdown files.
@@ -87,6 +88,7 @@ This writes `dist/browser-extension-template-0.1.0.zip` containing only `manifes
 - `scripts/reload-extension.js`: Chrome DevTools Protocol helper for reloading the unpacked extension.
 - `scripts/render-store-assets.js`: Local Chrome renderer for Web Store listing images.
 - `store-assets/`: Editable Web Store listing pages and generated images.
+- `test/`: `node --test` checks of the template tooling.
 - `.github/workflows/`: Checks for every PR and auto-merge for lockfile-only security updates.
 - `eslint.config.js`: ESLint flat configuration for browser and Node.js files.
 - `.prettierrc.json`: Shared formatting policy.
