@@ -97,6 +97,23 @@ describe("build-extension-zip", () => {
     assert.equal(fs.existsSync(path.join(dir, "dist")), false);
   });
 
+  for (const [resource, manifest] of [
+    ["worker", { background: { service_worker: "src/missing.js" } }],
+    ["stylesheet", { content_scripts: [{ css: ["src/missing.css"] }] }],
+    ["icon", { icons: { 16: "icons/missing.png" } }],
+    ["action icon", { action: { default_icon: "icons/missing.png" } }],
+    ["unpackaged file", { action: { default_popup: "package.json" } }]
+  ]) {
+    test(`rejects a missing or unpackaged ${resource}`, (t) => {
+      const { dir, script } = buildFixture(t);
+      writeJson(dir, "manifest.json", { version: "1.2.3", ...manifest });
+      const result = runNode(script);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /Manifest resource is missing/);
+      assert.equal(fs.existsSync(path.join(dir, "dist")), false);
+    });
+  }
+
   test("builds the package with matching versions", (t) => {
     if (!hasZip()) {
       t.skip("zip is not available");
@@ -512,6 +529,9 @@ describe("src/sw.js marker toggle", () => {
         style: {},
         textContent: "",
         removed: false,
+        get isConnected() {
+          return elements.includes(this);
+        },
         remove() {
           this.removed = true;
           const index = elements.indexOf(this);
@@ -520,14 +540,6 @@ describe("src/sw.js marker toggle", () => {
       };
     }
     const documentStub = {
-      querySelector(selector) {
-        if (selector !== "[data-browser-extension-template-marker]") return null;
-        return elements.find((el) => "browserExtensionTemplateMarker" in el.dataset) || null;
-      },
-      querySelectorAll(selector) {
-        if (selector !== "[data-browser-extension-template-marker]") return [];
-        return elements.filter((el) => "browserExtensionTemplateMarker" in el.dataset);
-      },
       getElementById(id) {
         return elements.find((el) => el.id === id) || null;
       },
@@ -539,11 +551,13 @@ describe("src/sw.js marker toggle", () => {
       }
     };
 
-    async function click() {
+    async function click(id = 1) {
       injectedFunc = null;
-      await clickListener({ id: 1 });
+      await clickListener({ id });
+      if (!injectedFunc) return false;
       const run = new Function("document", `return (${injectedFunc.toString()})()`);
       run(documentStub);
+      return true;
     }
 
     return { click, elements, makeElement };
@@ -575,18 +589,35 @@ describe("src/sw.js marker toggle", () => {
     assert.deepEqual(elements, [pageElement]);
   });
 
-  test("removes every marker it created", async () => {
+  test("leaves page-owned copies of the marker intact", async () => {
     const { click, elements, makeElement } = loadToggle();
-    for (let i = 0; i < 2; i++) {
-      const marker = makeElement("aside");
-      marker.dataset.browserExtensionTemplateMarker = "true";
-      elements.push(marker);
-    }
-
+    const copy = makeElement("aside");
+    copy.id = "browser-extension-template-marker";
+    copy.dataset.browserExtensionTemplateMarker = "true";
+    elements.push(copy);
     await click();
-    assert.equal(elements.length, 0);
+    assert.equal(elements.length, 2);
+    assert.notEqual(elements[1].id, copy.id);
+    await click();
+    assert.deepEqual(elements, [copy]);
+    assert.equal(copy.removed, false);
+  });
 
+  test("recreates a marker removed by page navigation", async () => {
+    const { click, elements } = loadToggle();
+    await click();
+    const first = elements[0];
+    first.remove();
     await click();
     assert.equal(elements.length, 1);
+    assert.notEqual(elements[0], first);
+    await click();
+    assert.equal(elements.length, 0);
+  });
+
+  test("does not inject into TAB_ID_NONE", async () => {
+    const { click } = loadToggle();
+    assert.equal(await click(-1), false);
+    assert.equal(await click(0), true);
   });
 });

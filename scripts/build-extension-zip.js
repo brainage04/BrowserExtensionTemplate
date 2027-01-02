@@ -72,6 +72,35 @@ for (const entry of entries) {
   }
 }
 
+// zip accepts an existing directory even if a declared entry point is missing.
+// Check the same relative paths Chrome will resolve in the uploaded archive.
+function checkResource(file) {
+  const relative = file.replace(/^\//, "");
+  const parts = relative.split("/");
+  if (
+    !["src", "icons"].includes(parts[0]) ||
+    parts.includes("..") ||
+    !fs.statSync(path.join(root, relative), { throwIfNoEntry: false })?.isFile()
+  ) {
+    throw new Error(`Manifest resource is missing from the extension package: ${file}`);
+  }
+}
+
+const action = manifest.action;
+const actionIcons = action?.default_icon;
+for (const icon of Object.values(manifest.icons ?? {})) checkResource(icon);
+if (typeof actionIcons === "string") checkResource(actionIcons);
+else for (const icon of Object.values(actionIcons ?? {})) checkResource(icon);
+if (action?.default_popup) checkResource(action.default_popup);
+if (manifest.background?.service_worker) checkResource(manifest.background.service_worker);
+for (const content of manifest.content_scripts ?? []) {
+  for (const file of content.js ?? []) checkResource(file);
+  for (const file of content.css ?? []) checkResource(file);
+}
+for (const rules of manifest.declarative_net_request?.rule_resources ?? []) {
+  checkResource(rules.path);
+}
+
 const output = path.join(distDir, `${packageStem()}-${packageJson.version}.zip`);
 
 function ensureZip() {
@@ -86,7 +115,7 @@ ensureZip();
 fs.mkdirSync(distDir, { recursive: true });
 fs.rmSync(output, { force: true });
 
-execFileSync("zip", ["-r", output, ...entries], {
+execFileSync("zip", ["-r", "-MM", output, ...entries], {
   cwd: root,
   stdio: "inherit"
 });

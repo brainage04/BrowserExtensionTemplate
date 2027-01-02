@@ -1,17 +1,19 @@
 function toggleTemplateMarker() {
   const markerId = "browser-extension-template-marker";
 
-  // Only ever remove a marker this function created. A page element that
-  // happens to use the same id is page content, not ours to delete.
-  const existingMarkers = document.querySelectorAll("[data-browser-extension-template-marker]");
+  // The isolated world's document wrapper survives worker restarts. Page DOM
+  // attributes (including a clone of our marker) are not proof of ownership.
+  const key = Symbol.for(markerId);
+  const previous = document[key];
 
-  if (existingMarkers.length > 0) {
-    existingMarkers.forEach((existingMarker) => existingMarker.remove());
+  if (previous?.isConnected) {
+    previous.remove();
+    delete document[key];
     return;
   }
 
   const marker = document.createElement("aside");
-  marker.id = markerId;
+  if (!document.getElementById(markerId)) marker.id = markerId;
   marker.dataset.browserExtensionTemplateMarker = "true";
   marker.textContent = "Browser Extension Template is running";
   Object.assign(marker.style, {
@@ -28,10 +30,11 @@ function toggleTemplateMarker() {
     zIndex: "2147483647"
   });
   document.documentElement.append(marker);
+  document[key] = marker;
 }
 
 chrome.action.onClicked.addListener(async (tab) => {
-  if (typeof tab.id !== "number") {
+  if (!Number.isInteger(tab.id) || tab.id < 0) {
     return;
   }
 
